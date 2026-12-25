@@ -10,6 +10,7 @@ import '../utils/amount_parser.dart';
 import '../utils/money_masker.dart';
 import 'money_text.dart';
 import 'sync_status_badge.dart';
+import 'transaction_day_header.dart';
 import 'transaction_split_section.dart' show SplitBadge;
 
 /// How a transaction amount is shown in a list row.
@@ -66,7 +67,8 @@ class TransactionAmountDisplay {
 }
 
 /// A transaction row shared by the per-account list and Recent transactions:
-/// category, merchant and tag chips, sync status, and the edit button.
+/// category, merchant and tag chips, sync status, and the edit button. The
+/// date is left out, since both lists show it in a [TransactionDayHeader].
 class TransactionListTile extends StatelessWidget {
   final OfflineTransaction transaction;
   final bool flipSign;
@@ -263,13 +265,6 @@ class TransactionListTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                      const SizedBox(height: 4),
-                      Text(
-                        transaction.date,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
                       if (transaction.notes != null &&
                           transaction.notes!.isNotEmpty) ...[
                         const SizedBox(height: 2),

@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/account.dart';
+import '../models/category.dart' as models;
 import '../models/offline_transaction.dart';
+import '../models/transaction_filter.dart';
 import '../providers/transactions_provider.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/categories_provider.dart';
 import '../providers/privacy_provider.dart';
+import '../utils/date_grouping.dart';
+import '../widgets/sure_chip.dart';
+import '../widgets/transaction_day_header.dart';
+import '../widgets/transaction_filter_sheet.dart';
 import '../widgets/transaction_list_tile.dart';
 import '../l10n/app_localizations.dart';
 import 'transaction_edit_screen.dart';
 
 class RecentTransactionsScreen extends StatefulWidget {
-  const RecentTransactionsScreen({super.key});
+  const RecentTransactionsScreen({super.key, this.clock});
+
+  /// Source of "today" for the day headers; injectable for tests.
+  final DateTime Function()? clock;
 
   @override
   State<RecentTransactionsScreen> createState() =>
@@ -20,13 +29,34 @@ class RecentTransactionsScreen extends StatefulWidget {
 }
 
 class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
-  int _transactionLimit = 20;
-  final List<int> _limitOptions = [10, 20, 50, 100];
+  final _scrollController = ScrollController();
+  TransactionFilter _filter = const TransactionFilter();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialData());
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _setFilter(TransactionFilter filter) {
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    setState(() => _filter = filter);
+  }
+
+  void _openFilters() {
+    showTransactionFilterSheet(
+      context,
+      filter: _filter,
+      accounts: context.read<AccountsProvider>().accounts,
+      categories: context.read<CategoriesProvider>().categories,
+      onChanged: _setFilter,
+    );
   }
 
   /// Gets the access token once for both loads: the server rotates refresh
@@ -81,21 +111,6 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     }
   }
 
-  List<OfflineTransaction> _getSortedTransactions(
-      List<OfflineTransaction> transactions) {
-    final sorted = List<OfflineTransaction>.from(transactions);
-    sorted.sort((a, b) {
-      try {
-        final dateA = DateTime.parse(a.date);
-        final dateB = DateTime.parse(b.date);
-        return dateB.compareTo(dateA); // Most recent first
-      } catch (e) {
-        return 0;
-      }
-    });
-    return sorted.take(_transactionLimit).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -103,71 +118,138 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     final transactionsProvider = context.watch<TransactionsProvider>();
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
     // Watched so rows show current category names once categories load.
-    final categories = context.watch<CategoriesProvider>();
+    final categories = context.watch<CategoriesProvider>().categories;
 
-    final recentTransactions = _getSortedTransactions(
+    final transactions = _filter.apply(
       transactionsProvider.offlineTransactions,
+      categories: categories,
     );
+    // One flat list of headers and rows, so only visible ones are built.
+    final entries = <Object>[
+      for (final group in groupByDay(transactions, dateOf: (t) => t.date)) ...[
+        TransactionDayHeader(group.day, clock: widget.clock),
+        ...group.items,
+      ],
+    ];
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l.recentTransactionsTitle),
         actions: [
-          PopupMenuButton<int>(
-            initialValue: _transactionLimit,
-            icon: const Icon(Icons.filter_list),
-            tooltip: l.recentTransactionsDisplayLimit,
-            onSelected: (int value) {
-              setState(() {
-                _transactionLimit = value;
-              });
-            },
-            itemBuilder: (context) => _limitOptions.map((limit) {
-              return PopupMenuItem<int>(
-                value: limit,
-                child: Row(
-                  children: [
-                    if (limit == _transactionLimit)
-                      Icon(Icons.check, color: colorScheme.primary, size: 20)
-                    else
-                      const SizedBox(width: 20),
-                    const SizedBox(width: 8),
-                    Text(l.recentTransactionsShowN(limit)),
-                  ],
-                ),
-              );
-            }).toList(),
+          IconButton(
+            icon: Badge.count(
+              count: _filter.count,
+              isLabelVisible: !_filter.isEmpty,
+              child: const Icon(Icons.filter_list),
+            ),
+            tooltip: l.transactionsFilterTitle,
+            onPressed: _openFilters,
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _refreshTransactions,
-        child: transactionsProvider.isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : recentTransactions.isEmpty
-                ? _buildEmptyState(colorScheme)
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: recentTransactions.length,
-                    itemBuilder: (context, index) {
-                      final transaction = recentTransactions[index];
-                      final account = _getAccount(transaction.accountId);
-                      return TransactionListTile(
-                        transaction: transaction,
-                        flipSign: account?.isAsset == true ||
-                            account?.isLiability == true,
-                        hideAmounts: hideAmounts,
-                        categoryLabel: categories.displayNameFor(
-                          transaction.categoryId,
-                          transaction.categoryName,
-                        ),
-                        accountName:
-                            account?.name ?? l.recentTransactionsUnknownAccount,
-                        isSplitParent: transaction.splitParent == true,
-                        onEdit: () => _editTransaction(transaction),
-                      );
-                    },
-                  ),
+      body: Column(
+        children: [
+          if (!_filter.isEmpty) _buildActiveFilters(categories),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _refreshTransactions,
+              child: transactionsProvider.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : entries.isEmpty
+                      ? _filter.isEmpty
+                          ? _buildEmptyState(colorScheme)
+                          : _buildNoMatches(colorScheme)
+                      : _buildList(entries, hideAmounts),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildList(List<Object> entries, bool hideAmounts) {
+    final l = AppLocalizations.of(context);
+    return ListView.builder(
+      // The spinner replaces the list while loading; the key brings back the
+      // scroll position afterwards.
+      key: const PageStorageKey('recent-transactions'),
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      itemCount: entries.length,
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+        if (entry is! OfflineTransaction) return entry as Widget;
+        final account = _getAccount(entry.accountId);
+        return TransactionListTile(
+          transaction: entry,
+          flipSign: account?.isAsset == true || account?.isLiability == true,
+          hideAmounts: hideAmounts,
+          categoryLabel: context
+              .read<CategoriesProvider>()
+              .displayNameFor(entry.categoryId, entry.categoryName),
+          accountName: account?.name ?? l.recentTransactionsUnknownAccount,
+          isSplitParent: entry.splitParent == true,
+          onEdit: () => _editTransaction(entry),
+        );
+      },
+    );
+  }
+
+  /// One chip per active filter value; tapping a chip removes it.
+  Widget _buildActiveFilters(List<models.Category> categories) {
+    final l = AppLocalizations.of(context);
+    final accounts = context.read<AccountsProvider>().accounts;
+
+    Widget chip(String label, TransactionFilter without) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: SureChip(
+            label: label,
+            leading: const Icon(Icons.close, size: 16),
+            onSelected: (_) => _setFilter(without),
+          ),
+        );
+
+    return SizedBox(
+      width: double.infinity,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        child: Row(
+          children: [
+            for (final type in _filter.types)
+              chip(transactionTypeLabel(l, type), _filter.toggleType(type)),
+            for (final account in accounts)
+              if (_filter.accountIds.contains(account.id))
+                chip(account.name, _filter.toggleAccount(account.id)),
+            if (_filter.categoryIds.contains(TransactionFilter.uncategorized))
+              chip(
+                l.transactionsCategoryUncategorized,
+                _filter.toggleCategory(TransactionFilter.uncategorized),
+              ),
+            for (final category in categories)
+              if (_filter.categoryIds.contains(category.id))
+                chip(category.displayName, _filter.toggleCategory(category.id)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoMatches(ColorScheme colorScheme) {
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l.transactionsFilterNoMatches,
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
+          ),
+          TextButton(
+            onPressed: () => _setFilter(const TransactionFilter()),
+            child: Text(l.transactionsFilterClearAll),
+          ),
+        ],
       ),
     );
   }

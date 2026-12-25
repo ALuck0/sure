@@ -478,15 +478,6 @@
   "recentTransactionsEmpty": "No Transactions",
   "@recentTransactionsEmpty": { "description": "Empty-state message on the recent transactions screen." },
 
-  "recentTransactionsDisplayLimit": "Display Limit",
-  "@recentTransactionsDisplayLimit": { "description": "Tooltip for the display-limit popup menu on the recent transactions screen." },
-
-  "recentTransactionsShowN": "Show {count}",
-  "@recentTransactionsShowN": {
-    "description": "Menu item label to show N recent transactions.",
-    "placeholders": { "count": { "type": "int" } }
-  },
-
   "recentTransactionsPullToRefresh": "Pull to refresh",
   "@recentTransactionsPullToRefresh": { "description": "Empty-state subtitle prompting the user to pull to refresh." },
 
@@ -884,6 +875,24 @@
   "@transactionsCategoryTransfer": { "description": "Category pill on an uncategorized transfer between accounts." },
   "transactionsCategoryPayment": "Payment",
   "@transactionsCategoryPayment": { "description": "Category pill on an uncategorized credit card or loan payment." },
+  "transactionsDayToday": "Today",
+  "@transactionsDayToday": { "description": "Day header above today's transactions." },
+  "transactionsDayYesterday": "Yesterday",
+  "@transactionsDayYesterday": { "description": "Day header above yesterday's transactions." },
+  "transactionsDayUnknown": "Unknown date",
+  "@transactionsDayUnknown": { "description": "Day header above transactions whose date cannot be read." },
+  "transactionsFilterTitle": "Filter transactions",
+  "@transactionsFilterTitle": { "description": "Tooltip of the filter button and title of the filter sheet." },
+  "transactionsFilterType": "Type",
+  "@transactionsFilterType": { "description": "Section title for the transaction type filter." },
+  "transactionsFilterAccount": "Account",
+  "@transactionsFilterAccount": { "description": "Section title for the account filter." },
+  "transactionsFilterCategory": "Category",
+  "@transactionsFilterCategory": { "description": "Section title for the category filter." },
+  "transactionsFilterClearAll": "Clear all",
+  "@transactionsFilterClearAll": { "description": "Button that removes every active filter." },
+  "transactionsFilterNoMatches": "No transactions match these filters",
+  "@transactionsFilterNoMatches": { "description": "Shown when the active filters hide every transaction." },
 
   "connectivitySignInToSync": "Please sign in to sync transactions",
   "@connectivitySignInToSync": { "description": "Snackbar shown when trying to sync without being signed in." },

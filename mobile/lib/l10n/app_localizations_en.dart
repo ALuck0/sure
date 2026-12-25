@@ -504,14 +504,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentTransactionsEmpty => 'No Transactions';
 
   @override
-  String get recentTransactionsDisplayLimit => 'Display Limit';
-
-  @override
-  String recentTransactionsShowN(int count) {
-    return 'Show $count';
-  }
-
-  @override
   String get recentTransactionsPullToRefresh => 'Pull to refresh';
 
   @override
@@ -941,6 +933,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transactionsCategoryPayment => 'Payment';
+
+  @override
+  String get transactionsDayToday => 'Today';
+
+  @override
+  String get transactionsDayYesterday => 'Yesterday';
+
+  @override
+  String get transactionsDayUnknown => 'Unknown date';
+
+  @override
+  String get transactionsFilterTitle => 'Filter transactions';
+
+  @override
+  String get transactionsFilterType => 'Type';
+
+  @override
+  String get transactionsFilterAccount => 'Account';
+
+  @override
+  String get transactionsFilterCategory => 'Category';
+
+  @override
+  String get transactionsFilterClearAll => 'Clear all';
+
+  @override
+  String get transactionsFilterNoMatches =>
+      'No transactions match these filters';
 
   @override
   String get connectivitySignInToSync => 'Please sign in to sync transactions';

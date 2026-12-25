@@ -13,8 +13,10 @@ import '../screens/transaction_edit_screen.dart';
 import '../screens/transaction_form_screen.dart';
 import '../widgets/account_detail_header.dart';
 import '../widgets/category_filter.dart';
+import '../widgets/transaction_day_header.dart';
 import '../widgets/transaction_list_tile.dart';
 import '../providers/privacy_provider.dart';
+import '../utils/date_grouping.dart';
 import '../utils/split_list_grouping.dart';
 import '../l10n/app_localizations.dart';
 
@@ -544,7 +546,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
             for (final t in transactions)
               if (t.splitParent == true && t.id != null) t.id!,
           };
-          final entries = groupSplitEntries<OfflineTransaction>(
+          final splitEntries = groupSplitEntries<OfflineTransaction>(
             transactions,
             idOf: (t) => t.id,
             childIdsOf: (id) => splitChildIdsForList(
@@ -554,6 +556,18 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
             ),
             parentIdOf: splits.parentIdFor,
           );
+          // A child shown under its parent stays in the parent's day.
+          var date = '';
+          final datedEntries = [
+            for (final entry in splitEntries)
+              (entry, date = entry.grouped ? date : entry.item.date),
+          ];
+          final entries = <Object>[
+            for (final group in groupByDay(datedEntries, dateOf: (e) => e.$2)) ...[
+              TransactionDayHeader(group.day),
+              for (final (entry, _) in group.items) entry,
+            ],
+          ];
 
           return RefreshIndicator(
             onRefresh: _loadTransactions,
@@ -595,10 +609,13 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                         ],
                       )
                     : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               itemCount: entries.length,
               itemBuilder: (context, index) {
                 final entry = entries[index];
+                if (entry is! SplitListEntry<OfflineTransaction>) {
+                  return entry as Widget;
+                }
                 final transaction = entry.item;
                 final isSplitParent = entry.role == SplitRole.parent;
                 final isSplitChild = entry.role == SplitRole.child;
