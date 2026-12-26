@@ -30,8 +30,8 @@ class TransactionFilter {
   // Mirrors Transaction::UNCATEGORIZED_EXCLUDED_KINDS on the server.
   static const _uncategorizedExcludedKinds = {'funds_movement', 'cc_payment'};
 
-  int get count => accountIds.length + categoryIds.length + types.length;
-  bool get isEmpty => count == 0;
+  bool get isEmpty =>
+      accountIds.isEmpty && categoryIds.isEmpty && types.isEmpty;
 
   static TransactionType typeOf(Transaction transaction) {
     if (_transferKinds.contains(transaction.kind)) {

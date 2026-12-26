@@ -57,6 +57,10 @@ class SureTheme {
         foregroundColor: tokens.textPrimary,
         surfaceTintColor: Colors.transparent,
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+        dragHandleColor: tokens.borderSecondary,
+        dragHandleSize: const Size(40, 4),
+      ),
       cardTheme: CardThemeData(
         color: tokens.container,
         surfaceTintColor: Colors.transparent,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/sure_spacing.dart';
+import 'sure_section_label.dart';
 
 /// Header above one day's transactions: "Today", "Yesterday", or the date.
 class TransactionDayHeader extends StatelessWidget {
@@ -32,19 +34,8 @@ class TransactionDayHeader extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
-      child: Semantics(
-        header: true,
-        child: Text(
-          _label(context),
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: SureSpacing.md),
+        child: SureSectionLabel(_label(context)),
+      );
 }

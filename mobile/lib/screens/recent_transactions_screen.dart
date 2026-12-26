@@ -10,6 +10,8 @@ import '../providers/auth_provider.dart';
 import '../providers/categories_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../utils/date_grouping.dart';
+import '../theme/sure_spacing.dart';
+import '../widgets/sure_button.dart';
 import '../widgets/sure_chip.dart';
 import '../widgets/transaction_day_header.dart';
 import '../widgets/transaction_filter_sheet.dart';
@@ -137,11 +139,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         title: Text(l.recentTransactionsTitle),
         actions: [
           IconButton(
-            icon: Badge.count(
-              count: _filter.count,
-              isLabelVisible: !_filter.isEmpty,
-              child: const Icon(Icons.filter_list),
-            ),
+            icon: const Icon(Icons.filter_list),
             tooltip: l.transactionsFilterTitle,
             onPressed: _openFilters,
           ),
@@ -156,9 +154,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
               child: transactionsProvider.isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : entries.isEmpty
-                      ? _filter.isEmpty
-                          ? _buildEmptyState(colorScheme)
-                          : _buildNoMatches(colorScheme)
+                      ? _buildEmptyState(colorScheme)
                       : _buildList(entries, hideAmounts),
             ),
           ),
@@ -174,7 +170,12 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       // scroll position afterwards.
       key: const PageStorageKey('recent-transactions'),
       controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(
+        SureSpacing.xl,
+        SureSpacing.md,
+        SureSpacing.xl,
+        SureSpacing.xl,
+      ),
       itemCount: entries.length,
       itemBuilder: (context, index) {
         final entry = entries[index];
@@ -201,10 +202,10 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     final accounts = context.read<AccountsProvider>().accounts;
 
     Widget chip(String label, TransactionFilter without) => Padding(
-          padding: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.only(right: SureSpacing.md),
           child: SureChip(
             label: label,
-            leading: const Icon(Icons.close, size: 16),
+            selected: true,
             onSelected: (_) => _setFilter(without),
           ),
         );
@@ -213,7 +214,12 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       width: double.infinity,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        padding: const EdgeInsets.fromLTRB(
+          SureSpacing.xl,
+          SureSpacing.xs,
+          SureSpacing.md,
+          SureSpacing.xs,
+        ),
         child: Row(
           children: [
             for (final type in _filter.types)
@@ -235,25 +241,6 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     );
   }
 
-  Widget _buildNoMatches(ColorScheme colorScheme) {
-    final l = AppLocalizations.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            l.transactionsFilterNoMatches,
-            style: TextStyle(color: colorScheme.onSurfaceVariant),
-          ),
-          TextButton(
-            onPressed: () => _setFilter(const TransactionFilter()),
-            child: Text(l.transactionsFilterClearAll),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildEmptyState(ColorScheme colorScheme) {
     final l = AppLocalizations.of(context);
     return Center(
@@ -269,14 +256,24 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              l.recentTransactionsEmpty,
+              _filter.isEmpty
+                  ? l.recentTransactionsEmpty
+                  : l.transactionsFilterNoMatches,
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            Text(
-              l.recentTransactionsPullToRefresh,
-              style: TextStyle(color: colorScheme.onSurfaceVariant),
-            ),
+            if (_filter.isEmpty)
+              Text(
+                l.recentTransactionsPullToRefresh,
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              )
+            else
+              SureButton(
+                label: l.transactionsFilterClearAll,
+                variant: SureButtonVariant.outline,
+                onPressed: () => _setFilter(const TransactionFilter()),
+              ),
           ],
         ),
       ),

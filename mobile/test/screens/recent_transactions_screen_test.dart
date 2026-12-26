@@ -157,14 +157,14 @@ void main() {
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
     final order = [
-      'Today',
+      'TODAY',
       'Coffee',
-      'Yesterday',
+      'YESTERDAY',
       'Groceries',
-      'Dec 22',
+      'DEC 22',
       'Fuel',
       'Books',
-      'Dec 22, 2025',
+      'DEC 22, 2025',
       'Gift',
     ];
     expect(order.map(top), orderedEquals(order.map(top).toList()..sort()));
@@ -177,7 +177,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('YESTERDAY'), findsOneWidget);
   });
 
   testWidgets('localizes the headers', (tester) async {
@@ -190,8 +190,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text("Aujourd'hui"), findsOneWidget);
-    expect(find.text('22 déc.'), findsOneWidget);
+    expect(find.text("AUJOURD'HUI"), findsOneWidget);
+    expect(find.text('22 DÉC.'), findsOneWidget);
   });
 
   testWidgets('scrolls through everything',
@@ -253,7 +253,7 @@ void main() {
 
     expect(find.text('Snack'), findsOneWidget);
     expect(find.text('Lunch'), findsNothing);
-    expect(find.text('Today'), findsNothing);
+    expect(find.text('TODAY'), findsNothing);
 
     await tester.tap(find.widgetWithText(SureChip, 'Savings'));
     await tester.pumpAndSettle();

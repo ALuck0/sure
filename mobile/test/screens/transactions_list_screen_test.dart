@@ -140,15 +140,15 @@ void main() {
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
     final order = [
-      'Mar 5, 2020',
+      'MAR 5, 2020',
       'Newest',
-      'Mar 4, 2020',
+      'MAR 4, 2020',
       'Parent',
       'Child',
-      'Mar 2, 2020',
+      'MAR 2, 2020',
       'Oldest',
     ];
     expect(order.map(top), orderedEquals(order.map(top).toList()..sort()));
-    expect(find.text('Mar 1, 2020'), findsNothing);
+    expect(find.text('MAR 1, 2020'), findsNothing);
   });
 }

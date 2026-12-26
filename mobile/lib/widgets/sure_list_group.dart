@@ -4,6 +4,7 @@ import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import 'sure_icon.dart';
+import 'sure_section_label.dart';
 
 /// Sure design-system grouped list — a tokenized container that stacks
 /// [SureListRow]s behind a single rounded surface with a hairline border, the
@@ -87,14 +88,7 @@ class SureListGroup extends StatelessWidget {
                   right: SureSpacing.xl,
                   bottom: SureSpacing.md,
                 ),
-                child: Text(
-                  header!.toUpperCase(),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: palette.textSecondary,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.4,
-                      ),
-                ),
+                child: SureSectionLabel(header!),
               ),
               group,
             ],

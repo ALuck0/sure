@@ -4,7 +4,11 @@ import '../l10n/app_localizations.dart';
 import '../models/account.dart';
 import '../models/category.dart' as models;
 import '../models/transaction_filter.dart';
+import '../theme/sure_spacing.dart';
+import '../theme/sure_tokens.dart';
+import 'sure_button.dart';
 import 'sure_chip.dart';
+import 'sure_section_label.dart';
 
 String transactionTypeLabel(AppLocalizations l, TransactionType type) =>
     switch (type) {
@@ -26,6 +30,9 @@ Future<void> showTransactionFilterSheet(
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
       builder: (context) => _TransactionFilterSheet(
         filter: filter,
         accounts: accounts,
@@ -61,13 +68,17 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
   }
 
   Widget _section(String title, List<Widget> chips) => Padding(
-        padding: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.only(bottom: SureSpacing.xxl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: chips),
+            SureSectionLabel(title),
+            const SizedBox(height: SureSpacing.md),
+            Wrap(
+              spacing: SureSpacing.md,
+              runSpacing: SureSpacing.md,
+              children: chips,
+            ),
           ],
         ),
       );
@@ -83,27 +94,40 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 12, 8),
+            padding: const EdgeInsets.fromLTRB(
+              SureSpacing.xxxl,
+              0,
+              SureSpacing.md,
+              SureSpacing.md,
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     l.transactionsFilterTitle,
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: SureTokens.weightMedium,
+                        ),
                   ),
                 ),
-                TextButton(
+                SureButton(
+                  label: l.transactionsFilterClearAll,
+                  variant: SureButtonVariant.ghost,
                   onPressed: _filter.isEmpty
                       ? null
                       : () => _update(const TransactionFilter()),
-                  child: Text(l.transactionsFilterClearAll),
                 ),
               ],
             ),
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+              padding: const EdgeInsets.fromLTRB(
+                SureSpacing.xxxl,
+                SureSpacing.md,
+                SureSpacing.xxxl,
+                SureSpacing.lg,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

@@ -11,6 +11,7 @@ import '../providers/transaction_splits_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../screens/transaction_edit_screen.dart';
 import '../screens/transaction_form_screen.dart';
+import '../theme/sure_spacing.dart';
 import '../widgets/account_detail_header.dart';
 import '../widgets/category_filter.dart';
 import '../widgets/transaction_day_header.dart';
@@ -609,7 +610,12 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                         ],
                       )
                     : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: const EdgeInsets.fromLTRB(
+                SureSpacing.xl,
+                SureSpacing.md,
+                SureSpacing.xl,
+                SureSpacing.xl,
+              ),
               itemCount: entries.length,
               itemBuilder: (context, index) {
                 final entry = entries[index];

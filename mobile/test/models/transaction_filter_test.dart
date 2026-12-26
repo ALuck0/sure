@@ -85,7 +85,7 @@ void main() {
 
   test('toggling adds, then removes', () {
     final on = const TransactionFilter().toggleAccount('card');
-    expect(on.count, 1);
+    expect(on.accountIds, {'card'});
     expect(on.toggleAccount('card').isEmpty, isTrue);
   });
 }
