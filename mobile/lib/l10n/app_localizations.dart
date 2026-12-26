@@ -1024,18 +1024,6 @@ abstract class AppLocalizations {
   /// **'No Transactions'**
   String get recentTransactionsEmpty;
 
-  /// Tooltip for the display-limit popup menu on the recent transactions screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Display Limit'**
-  String get recentTransactionsDisplayLimit;
-
-  /// Menu item label to show N recent transactions.
-  ///
-  /// In en, this message translates to:
-  /// **'Show {count}'**
-  String recentTransactionsShowN(int count);
-
   /// Empty-state subtitle prompting the user to pull to refresh.
   ///
   /// In en, this message translates to:
@@ -1785,6 +1773,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment'**
   String get transactionsCategoryPayment;
+
+  /// Day header above today's transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get transactionsDayToday;
+
+  /// Day header above yesterday's transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get transactionsDayYesterday;
+
+  /// Day header above transactions whose date cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown date'**
+  String get transactionsDayUnknown;
+
+  /// Tooltip of the filter button and title of the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter transactions'**
+  String get transactionsFilterTitle;
+
+  /// Section title for the transaction type filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get transactionsFilterType;
+
+  /// Section title for the account filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get transactionsFilterAccount;
+
+  /// Section title for the category filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get transactionsFilterCategory;
+
+  /// Button that removes every active filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get transactionsFilterClearAll;
+
+  /// Shown when the active filters hide every transaction.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions match these filters'**
+  String get transactionsFilterNoMatches;
 
   /// Snackbar shown when trying to sync without being signed in.
   ///

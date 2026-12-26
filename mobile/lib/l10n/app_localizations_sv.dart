@@ -511,14 +511,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recentTransactionsEmpty => 'Inga transaktioner';
 
   @override
-  String get recentTransactionsDisplayLimit => 'Visningsgräns';
-
-  @override
-  String recentTransactionsShowN(int count) {
-    return 'Visa $count';
-  }
-
-  @override
   String get recentTransactionsPullToRefresh => 'Dra nedåt för att uppdatera';
 
   @override
@@ -952,6 +944,34 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get transactionsCategoryPayment => 'Betalning';
+
+  @override
+  String get transactionsDayToday => 'Idag';
+
+  @override
+  String get transactionsDayYesterday => 'Igår';
+
+  @override
+  String get transactionsDayUnknown => 'Okänt datum';
+
+  @override
+  String get transactionsFilterTitle => 'Filtrera transaktioner';
+
+  @override
+  String get transactionsFilterType => 'Typ';
+
+  @override
+  String get transactionsFilterAccount => 'Konto';
+
+  @override
+  String get transactionsFilterCategory => 'Kategori';
+
+  @override
+  String get transactionsFilterClearAll => 'Rensa alla';
+
+  @override
+  String get transactionsFilterNoMatches =>
+      'Inga transaktioner matchar dessa filter';
 
   @override
   String get connectivitySignInToSync => 'Logga in för att synka transaktioner';

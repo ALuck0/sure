@@ -267,6 +267,15 @@ class Transaction {
     };
   }
 
+  // Mirrors Transaction::TRANSFER_KINDS on the server.
+  static const _transferKinds = {
+    'funds_movement',
+    'cc_payment',
+    'loan_payment',
+    'investment_contribution',
+  };
+
+  bool get isTransfer => _transferKinds.contains(kind);
   bool get isExpense => nature == 'expense';
   bool get isIncome => nature == 'income';
 }
