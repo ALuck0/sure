@@ -9,6 +9,7 @@ Transaction _transaction(
   String nature = 'expense',
   String? category,
   String? kind,
+  bool? splitParent,
 }) =>
     Transaction(
       id: name,
@@ -20,6 +21,7 @@ Transaction _transaction(
       nature: nature,
       categoryId: category,
       kind: kind,
+      splitParent: splitParent,
     );
 
 void main() {
@@ -34,10 +36,8 @@ void main() {
     _transaction('mortgage', kind: 'loan_payment'),
   ];
 
-  List<String> names(TransactionFilter filter) => filter
-      .apply(all, categories: [food, coffee])
-      .map((t) => t.name)
-      .toList();
+  List<String> names(TransactionFilter filter) =>
+      filter.apply(all, categories: [food, coffee]).map((t) => t.name).toList();
 
   test('an empty filter lets everything through', () {
     expect(const TransactionFilter().isEmpty, isTrue);
@@ -81,6 +81,13 @@ void main() {
       )),
       ['lunch'],
     );
+  });
+
+  test('leaves out split parents, like the web app', () {
+    final split = [_transaction('parent', splitParent: true), ...all];
+    const byType = TransactionFilter(types: {TransactionType.expense});
+    expect(byType.apply(split, categories: []).map((t) => t.name),
+        ['lunch', 'latte']);
   });
 
   test('toggling adds, then removes', () {

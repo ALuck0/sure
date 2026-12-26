@@ -1,28 +1,73 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/account.dart';
-import '../models/category.dart' as models;
 import '../models/transaction_filter.dart';
+import '../providers/accounts_provider.dart';
+import '../providers/categories_provider.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import 'sure_button.dart';
 import 'sure_chip.dart';
 import 'sure_section_label.dart';
 
-String transactionTypeLabel(AppLocalizations l, TransactionType type) =>
-    switch (type) {
-      TransactionType.income => l.transactionFormTypeIncome,
-      TransactionType.expense => l.transactionFormTypeExpense,
-      TransactionType.transfer => l.transactionsCategoryTransfer,
-    };
+/// One value the user can filter by.
+typedef TransactionFilterOption = ({
+  String label,
+  bool selected,
+  TransactionFilter Function(TransactionFilter current) toggle,
+});
+
+/// Every value the user can filter by, given the current [filter].
+({
+  List<TransactionFilterOption> types,
+  List<TransactionFilterOption> accounts,
+  List<TransactionFilterOption> categories,
+}) transactionFilterOptions(BuildContext context, TransactionFilter filter) {
+  final l = AppLocalizations.of(context);
+  // Watched so options that load later show up.
+  final accounts = context.watch<AccountsProvider>().accounts;
+  final categories = context.watch<CategoriesProvider>().categories;
+
+  TransactionFilterOption type(TransactionType type, String label) => (
+        label: label,
+        selected: filter.types.contains(type),
+        toggle: (current) => current.toggleType(type),
+      );
+  TransactionFilterOption category(String id, String label) => (
+        label: label,
+        selected: filter.categoryIds.contains(id),
+        toggle: (current) => current.toggleCategory(id),
+      );
+
+  return (
+    types: [
+      type(TransactionType.income, l.transactionFormTypeIncome),
+      type(TransactionType.expense, l.transactionFormTypeExpense),
+      type(TransactionType.transfer, l.transactionsCategoryTransfer),
+    ],
+    accounts: [
+      for (final account in accounts)
+        (
+          label: account.name,
+          selected: filter.accountIds.contains(account.id),
+          toggle: (current) => current.toggleAccount(account.id),
+        ),
+    ],
+    categories: [
+      category(
+        TransactionFilter.uncategorized,
+        l.transactionsCategoryUncategorized,
+      ),
+      for (final c in categories) category(c.id, c.displayName),
+    ],
+  );
+}
 
 /// Opens the filter sheet. Every tap applies at once through [onChanged].
 Future<void> showTransactionFilterSheet(
   BuildContext context, {
   required TransactionFilter filter,
-  required List<Account> accounts,
-  required List<models.Category> categories,
   required ValueChanged<TransactionFilter> onChanged,
 }) =>
     showModalBottomSheet<void>(
@@ -35,8 +80,6 @@ Future<void> showTransactionFilterSheet(
       ),
       builder: (context) => _TransactionFilterSheet(
         filter: filter,
-        accounts: accounts,
-        categories: categories,
         onChanged: onChanged,
       ),
     );
@@ -44,14 +87,10 @@ Future<void> showTransactionFilterSheet(
 class _TransactionFilterSheet extends StatefulWidget {
   const _TransactionFilterSheet({
     required this.filter,
-    required this.accounts,
-    required this.categories,
     required this.onChanged,
   });
 
   final TransactionFilter filter;
-  final List<Account> accounts;
-  final List<models.Category> categories;
   final ValueChanged<TransactionFilter> onChanged;
 
   @override
@@ -67,7 +106,8 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
     widget.onChanged(filter);
   }
 
-  Widget _section(String title, List<Widget> chips) => Padding(
+  Widget _section(String title, List<TransactionFilterOption> options) =>
+      Padding(
         padding: const EdgeInsets.only(bottom: SureSpacing.xxl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,7 +117,14 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
             Wrap(
               spacing: SureSpacing.md,
               runSpacing: SureSpacing.md,
-              children: chips,
+              children: [
+                for (final option in options)
+                  SureChip(
+                    label: option.label,
+                    selected: option.selected,
+                    onSelected: (_) => _update(option.toggle(_filter)),
+                  ),
+              ],
             ),
           ],
         ),
@@ -86,6 +133,7 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final options = transactionFilterOptions(context, _filter);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.75,
@@ -122,49 +170,19 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 SureSpacing.xxxl,
                 SureSpacing.md,
                 SureSpacing.xxxl,
-                SureSpacing.lg,
+                SureSpacing.lg + MediaQuery.paddingOf(context).bottom,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _section(l.transactionsFilterType, [
-                    for (final type in TransactionType.values)
-                      SureChip(
-                        label: transactionTypeLabel(l, type),
-                        selected: _filter.types.contains(type),
-                        onSelected: (_) => _update(_filter.toggleType(type)),
-                      ),
-                  ]),
-                  if (widget.accounts.isNotEmpty)
-                    _section(l.transactionsFilterAccount, [
-                      for (final account in widget.accounts)
-                        SureChip(
-                          label: account.name,
-                          selected: _filter.accountIds.contains(account.id),
-                          onSelected: (_) =>
-                              _update(_filter.toggleAccount(account.id)),
-                        ),
-                    ]),
-                  _section(l.transactionsFilterCategory, [
-                    SureChip(
-                      label: l.transactionsCategoryUncategorized,
-                      selected: _filter.categoryIds
-                          .contains(TransactionFilter.uncategorized),
-                      onSelected: (_) => _update(_filter
-                          .toggleCategory(TransactionFilter.uncategorized)),
-                    ),
-                    for (final category in widget.categories)
-                      SureChip(
-                        label: category.displayName,
-                        selected: _filter.categoryIds.contains(category.id),
-                        onSelected: (_) =>
-                            _update(_filter.toggleCategory(category.id)),
-                      ),
-                  ]),
+                  _section(l.transactionsFilterType, options.types),
+                  if (options.accounts.isNotEmpty)
+                    _section(l.transactionsFilterAccount, options.accounts),
+                  _section(l.transactionsFilterCategory, options.categories),
                 ],
               ),
             ),

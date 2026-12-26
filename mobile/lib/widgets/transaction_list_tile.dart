@@ -131,14 +131,8 @@ class TransactionListTile extends StatelessWidget {
     OfflineTransaction transaction,
   ) {
     final kind = transaction.kind;
-    const transferKinds = {
-      'funds_movement',
-      'cc_payment',
-      'loan_payment',
-      'investment_contribution',
-    };
     final String label;
-    if (!transferKinds.contains(kind) || transaction.transferMatched == false) {
+    if (!transaction.isTransfer || transaction.transferMatched == false) {
       label = 'uncategorized';
     } else if (transaction.transferMatched == true) {
       label = transaction.transferCategorizable ?? false

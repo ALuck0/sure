@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/account.dart';
-import '../models/category.dart' as models;
 import '../models/offline_transaction.dart';
 import '../models/transaction_filter.dart';
 import '../providers/transactions_provider.dart';
@@ -34,6 +33,10 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
   final _scrollController = ScrollController();
   TransactionFilter _filter = const TransactionFilter();
 
+  /// Whether the first load finished. Later loads keep the list on screen, so
+  /// it stays where the user scrolled.
+  bool _loaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -55,8 +58,6 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     showTransactionFilterSheet(
       context,
       filter: _filter,
-      accounts: context.read<AccountsProvider>().accounts,
-      categories: context.read<CategoriesProvider>().categories,
       onChanged: _setFilter,
     );
   }
@@ -72,7 +73,9 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     if (accessToken == null) return;
 
     await Future.wait([
-      transactionsProvider.fetchTransactions(accessToken: accessToken),
+      transactionsProvider
+          .fetchTransactions(accessToken: accessToken)
+          .whenComplete(() => _loaded = true),
       categoriesProvider.fetchCategories(accessToken: accessToken),
     ]);
   }
@@ -147,11 +150,11 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       ),
       body: Column(
         children: [
-          if (!_filter.isEmpty) _buildActiveFilters(categories),
+          if (!_filter.isEmpty) _buildActiveFilters(),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refreshTransactions,
-              child: transactionsProvider.isLoading
+              child: transactionsProvider.isLoading && !_loaded
                   ? const Center(child: CircularProgressIndicator())
                   : entries.isEmpty
                       ? _buildEmptyState(colorScheme)
@@ -166,9 +169,6 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
   Widget _buildList(List<Object> entries, bool hideAmounts) {
     final l = AppLocalizations.of(context);
     return ListView.builder(
-      // The spinner replaces the list while loading; the key brings back the
-      // scroll position afterwards.
-      key: const PageStorageKey('recent-transactions'),
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(
         SureSpacing.xl,
@@ -197,44 +197,30 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
   }
 
   /// One chip per active filter value; tapping a chip removes it.
-  Widget _buildActiveFilters(List<models.Category> categories) {
-    final l = AppLocalizations.of(context);
-    final accounts = context.read<AccountsProvider>().accounts;
-
-    Widget chip(String label, TransactionFilter without) => Padding(
-          padding: const EdgeInsets.only(right: SureSpacing.md),
-          child: SureChip(
-            label: label,
-            selected: true,
-            onSelected: (_) => _setFilter(without),
-          ),
-        );
-
+  Widget _buildActiveFilters() {
+    final options = transactionFilterOptions(context, _filter);
     return SizedBox(
       width: double.infinity,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(
-          SureSpacing.xl,
-          SureSpacing.xs,
-          SureSpacing.md,
-          SureSpacing.xs,
+        padding: const EdgeInsets.symmetric(
+          horizontal: SureSpacing.xl,
+          vertical: SureSpacing.xs,
         ),
         child: Row(
+          spacing: SureSpacing.md,
           children: [
-            for (final type in _filter.types)
-              chip(transactionTypeLabel(l, type), _filter.toggleType(type)),
-            for (final account in accounts)
-              if (_filter.accountIds.contains(account.id))
-                chip(account.name, _filter.toggleAccount(account.id)),
-            if (_filter.categoryIds.contains(TransactionFilter.uncategorized))
-              chip(
-                l.transactionsCategoryUncategorized,
-                _filter.toggleCategory(TransactionFilter.uncategorized),
-              ),
-            for (final category in categories)
-              if (_filter.categoryIds.contains(category.id))
-                chip(category.displayName, _filter.toggleCategory(category.id)),
+            for (final option in [
+              ...options.types,
+              ...options.accounts,
+              ...options.categories,
+            ])
+              if (option.selected)
+                SureChip(
+                  label: option.label,
+                  selected: true,
+                  onSelected: (_) => _setFilter(option.toggle(_filter)),
+                ),
           ],
         ),
       ),

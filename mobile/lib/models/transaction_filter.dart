@@ -19,31 +19,22 @@ class TransactionFilter {
   /// Stands in for a category id to match transactions without a category.
   static const uncategorized = 'uncategorized';
 
-  // Mirrors Transaction::TRANSFER_KINDS on the server.
-  static const _transferKinds = {
-    'funds_movement',
-    'cc_payment',
-    'loan_payment',
-    'investment_contribution',
-  };
-
   // Mirrors Transaction::UNCATEGORIZED_EXCLUDED_KINDS on the server.
   static const _uncategorizedExcludedKinds = {'funds_movement', 'cc_payment'};
 
   bool get isEmpty =>
       accountIds.isEmpty && categoryIds.isEmpty && types.isEmpty;
 
-  static TransactionType typeOf(Transaction transaction) {
-    if (_transferKinds.contains(transaction.kind)) {
-      return TransactionType.transfer;
-    }
+  static TransactionType _typeOf(Transaction transaction) {
+    if (transaction.isTransfer) return TransactionType.transfer;
     return transaction.isIncome
         ? TransactionType.income
         : TransactionType.expense;
   }
 
   /// The matching items of [transactions]. As on the web, choosing a parent
-  /// category also matches its subcategories, looked up in [categories].
+  /// category also matches its subcategories, looked up in [categories], and
+  /// split parents are left out: their children carry the amounts.
   List<T> apply<T extends Transaction>(
     List<T> transactions, {
     required List<Category> categories,
@@ -66,9 +57,10 @@ class TransactionFilter {
 
     return [
       for (final transaction in transactions)
-        if ((accountIds.isEmpty ||
+        if (transaction.splitParent != true &&
+            (accountIds.isEmpty ||
                 accountIds.contains(transaction.accountId)) &&
-            (types.isEmpty || types.contains(typeOf(transaction))) &&
+            (types.isEmpty || types.contains(_typeOf(transaction))) &&
             matchesCategory(transaction))
           transaction,
     ];
@@ -92,7 +84,6 @@ class TransactionFilter {
         types: _toggled(types, type),
       );
 
-  static Set<T> _toggled<T>(Set<T> values, T value) => values.contains(value)
-      ? values.difference({value})
-      : {...values, value};
+  static Set<T> _toggled<T>(Set<T> values, T value) =>
+      values.contains(value) ? values.difference({value}) : {...values, value};
 }

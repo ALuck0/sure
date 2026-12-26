@@ -76,8 +76,12 @@ class _FakeAccounts extends ChangeNotifier implements AccountsProvider {
 
 class _FakeCategories extends CategoriesProvider {
   @override
-  List<models.Category> get categories =>
-      [models.Category(id: 'food', name: 'Food')];
+  List<models.Category> categories = [models.Category(id: 'food', name: 'Food')];
+
+  void load(List<models.Category> loaded) {
+    categories = loaded;
+    notifyListeners();
+  }
 
   @override
   Future<void> fetchCategories({required String accessToken}) async {}
@@ -220,8 +224,7 @@ void main() {
         .read<TransactionsProvider>()
         .fetchTransactions(accessToken: 'token', forceSync: true);
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Row 100'), findsNothing);
+    expect(find.text('Row 100'), findsOneWidget);
 
     sync.gate.complete();
     await reload;
@@ -259,6 +262,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Lunch'), findsOneWidget);
     expect(find.text('Rent'), findsNothing);
+  });
+
+  testWidgets('shows categories that load while the sheet is open',
+      (tester) async {
+    await tester.pumpWidget(harness([_transaction('Rent', '2026-12-24')]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Filter transactions'));
+    await tester.pumpAndSettle();
+    expect(inSheet('Travel'), findsNothing);
+
+    final context = tester.element(find.byType(RecentTransactionsScreen));
+    (context.read<CategoriesProvider>() as _FakeCategories)
+        .load([models.Category(id: 'travel', name: 'Travel')]);
+    await tester.pumpAndSettle();
+    expect(inSheet('Travel'), findsOneWidget);
   });
 
   testWidgets('offers to clear filters that match nothing', (tester) async {
